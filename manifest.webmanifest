@@ -1,0 +1,21 @@
+{
+  "name": "MY TARBIYAH — Belajar Agama Islam Jadi Mudah",
+  "short_name": "MY TARBIYAH",
+  "description": "Media pembelajaran PAI & BP SMA Negeri 1 Pronojiwo: tadarus, materi, kuis, latihan, evaluasi, dan proyek.",
+  "id": "./",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#0b5d3b",
+  "theme_color": "#0b5d3b",
+  "lang": "id",
+  "dir": "ltr",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
