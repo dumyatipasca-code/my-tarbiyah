@@ -75,6 +75,7 @@ var API = 'https://script.google.com/macros/s/AKfycbw05_R_eALMn9f5ZvMBXcvVu86GjT
     var h = String(html).replace('<head>', '<head>' + SHIM)
       .replace('<base target="_top">', '')
       .replace('</head>', '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"></head>');
+    var bt = document.getElementById('mtBoot'); if (bt && bt.parentNode) bt.parentNode.removeChild(bt);
     try { document.open(); document.write(h); document.close(); }
     catch (e) { ls(K.html, null); ls(K.ver, null); location.reload(); return; }   // simpanan rusak → unduh ulang
     // setelah tampil: periksa pembaruan di latar belakang
@@ -100,7 +101,8 @@ var API = 'https://script.google.com/macros/s/AKfycbw05_R_eALMn9f5ZvMBXcvVu86GjT
   if ('serviceWorker' in navigator) try { navigator.serviceWorker.register('sw.js').catch(function () { }); } catch (e) { }
   var html = ls(K.html), init = null;
   try { init = JSON.parse(ls(K.init) || 'null'); } catch (e) { }
-  if (html) { tampil(html, init); }
+  // tunggu halaman pembuka selesai diurai, agar document.open() benar-benar mengganti seluruh halaman
+  if (html) { setTimeout(function () { tampil(html, init); }, 0); }
   else {
     // kunjungan pertama: unduh tampilan sekali (±3–10 detik, tergantung sinyal)
     var t0 = Date.now(), cad = API;

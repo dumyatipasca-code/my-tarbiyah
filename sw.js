@@ -1,5 +1,5 @@
 /* MY TARBIYAH — service worker: menyimpan kerangka PWA agar bisa dibuka cepat & dipasang di HP */
-var CACHE = 'mytarbiyah-pwa3';
+var CACHE = 'mytarbiyah-pwa4';
 var FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
