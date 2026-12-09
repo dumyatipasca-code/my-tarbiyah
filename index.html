@@ -52,8 +52,10 @@ var API = 'https://script.google.com/macros/s/AKfycbw05_R_eALMn9f5ZvMBXcvVu86GjT
     if (m) m.innerHTML = t + (ulang ? '<br><button onclick="location.reload()">Coba lagi</button>' : '');
     if (l && ulang) l.style.display = 'none';
   }
-  function ambil(q) {
-    return fetch(API + '?pwa=' + q + '&_=' + Date.now(), { redirect: 'follow', cache: 'no-store' }).then(function (r) { return r.json(); });
+  function ambil(q, ms) {
+    var ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, ms || 45000) : 0;
+    return fetch(API + '?pwa=' + q + '&_=' + Date.now(), { redirect: 'follow', cache: 'no-store', signal: ac ? ac.signal : undefined })
+      .then(function (r) { clearTimeout(tm); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   }
 
   /* pengganti google.script.run → panggilan data lewat fetch ke /exec */
@@ -68,11 +70,13 @@ var API = 'https://script.google.com/macros/s/AKfycbw05_R_eALMn9f5ZvMBXcvVu86GjT
     'window.google={script:{run:new R()}};window.MT_PWA=1;})();<\/script>';
 
   function tampil(html, init) {
+    if (window.__mtJam) clearInterval(window.__mtJam);
     window.__MT_INIT = init || null;
     var h = String(html).replace('<head>', '<head>' + SHIM)
       .replace('<base target="_top">', '')
       .replace('</head>', '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"></head>');
-    document.open(); document.write(h); document.close();
+    try { document.open(); document.write(h); document.close(); }
+    catch (e) { ls(K.html, null); ls(K.ver, null); location.reload(); return; }   // simpanan rusak → unduh ulang
     // setelah tampil: periksa pembaruan di latar belakang
     setTimeout(cekBaru, 1500);
   }
@@ -98,15 +102,26 @@ var API = 'https://script.google.com/macros/s/AKfycbw05_R_eALMn9f5ZvMBXcvVu86GjT
   try { init = JSON.parse(ls(K.init) || 'null'); } catch (e) { }
   if (html) { tampil(html, init); }
   else {
-    msg('Menyiapkan aplikasi untuk pertama kali…');
-    Promise.all([ambil('bundle'), ambil('cek').catch(function () { return null; })]).then(function (x) {
-      var b = x[0], c = x[1];
+    // kunjungan pertama: unduh tampilan sekali (±3–10 detik, tergantung sinyal)
+    var t0 = Date.now(), cad = API;
+    var jam = function () {
+      var d = Math.round((Date.now() - t0) / 1000);
+      msg('Menyiapkan aplikasi untuk pertama kali (sekali saja)… ' + d + ' dtk' +
+        (d >= 15 ? '<br><span style="opacity:.8">Sinyal sedang lambat. Tunggu sebentar, atau</span><br><a href="' + cad + '" style="color:#f2c94c;font-weight:700">buka versi biasa</a>' : ''));
+    };
+    jam(); window.__mtJam = setInterval(jam, 1000);
+    var cekP = ambil('cek', 45000).catch(function () { return null; });
+    ambil('bundle', 60000).then(function (b) {
       if (!b || !b.html) throw new Error(b && b.error || 'kosong');
       ls(K.html, b.html); ls(K.ver, b.v);
-      if (c && c.init) ls(K.init, JSON.stringify(c.init));
-      tampil(b.html, c && c.init);
+      // tampilkan segera; data awal menyusul (aplikasi mengambil sendiri bila belum ada)
+      return Promise.race([cekP, new Promise(function (r) { setTimeout(r, 800); })]).then(function (c) {
+        if (c && c.init) ls(K.init, JSON.stringify(c.init));
+        tampil(b.html, c && c.init);
+      });
     }).catch(function () {
-      msg('Gagal terhubung ke server. Periksa koneksi internet.', true);
+      clearInterval(window.__mtJam);
+      msg('Gagal terhubung ke server. Periksa koneksi internet.<br><a href="' + cad + '" style="color:#f2c94c;font-weight:700">Buka versi biasa</a>', true);
     });
   }
 
